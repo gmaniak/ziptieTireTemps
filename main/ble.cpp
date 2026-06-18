@@ -1,5 +1,24 @@
 #include "ble.h"
 
+#if BOARD == BOARD_ESP32_FEATHER || BOARD_ESP32_LOLIND32
+class MyServerCallbacks : public BLEServerCallbacks {
+public:
+    void onConnect(BLEServer* pServer) override {
+        Serial.println("BLE client connected");
+    }
+
+    void onDisconnect(BLEServer* pServer) override {
+        Serial.println("BLE client disconnected");
+
+        delay(100);
+
+        BLEDevice::startAdvertising();
+
+        Serial.println("Advertising restarted");
+    }
+};
+#endif
+
 BLDevice::BLDevice() { // We initialize a couple things in constructor
   datapackOne.distance = 0;
   datapackOne.protocol = PROTOCOL;
@@ -19,7 +38,7 @@ void BLDevice::setupDevice(char bleName[]) {
 
 #if BOARD == BOARD_NRF52_FEATHER
   Bluefruit.autoConnLed(false); // DISABLE BLUE BLINK ON CONNECT STATUS
-  Bluefruit.begin(); 
+  Bluefruit.begin();
   Bluefruit.getAddr(macaddr);
   sprintf(bleName, "%s%02x%02x%02x\0",bleName, macaddr[2], macaddr[1], macaddr[0]); // Extend bleName[] with the last 4 octets of the mac address
   Bluefruit.setName(bleName);
@@ -29,6 +48,8 @@ void BLDevice::setupDevice(char bleName[]) {
 #elif BOARD == BOARD_ESP32_FEATHER || BOARD_ESP32_LOLIND32
   BLEDevice::init(bleName);
   mainServer = BLEDevice::createServer();
+
+  mainServer->setCallbacks(new MyServerCallbacks());
 #endif
   Serial.printf("Device name: %s\n", bleName);
 
@@ -77,7 +98,7 @@ void BLDevice::startAdvertising(void) {
   Bluefruit.Advertising.restartOnDisconnect(true);
   Bluefruit.Advertising.setInterval(32, 244); // in unit of 0.625 ms
   Bluefruit.Advertising.setFastTimeout(30);
-  Bluefruit.Advertising.start(0); 
+  Bluefruit.Advertising.start(0);
 #elif BOARD == BOARD_ESP32_FEATHER || BOARD_ESP32_LOLIND32
   mainAdvertising = BLEDevice::getAdvertising();
   mainAdvertising->addServiceUUID(BLEUUID((uint16_t)0x1FF7));
@@ -119,7 +140,7 @@ void BLDevice::transmit(int16_t tempMeasurements[], uint8_t mirrorTire, int16_t 
   GATTone->notify();
   GATTtwo->notify();
   GATTthr->notify();
-#endif 
+#endif
 }
 
 boolean BLDevice::isConnected() {
