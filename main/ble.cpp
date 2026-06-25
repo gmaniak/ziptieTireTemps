@@ -1,6 +1,8 @@
 #include "ble.h"
 
-#if BOARD == BOARD_ESP32_FEATHER || BOARD_ESP32_LOLIND32
+
+
+#if BOARD == BOARD_ESP32_FEATHER || BOARD == BOARD_ESP32_LOLIND32
 class MyServerCallbacks : public BLEServerCallbacks {
 public:
     void onConnect(BLEServer* pServer) override {
