@@ -8,12 +8,12 @@
 
 
 // -- Basic device configuration, see Constants.h
-#define BOARD              BOARD_NRF52_FEATHER
+#define BOARD              BOARD_ESP32_FEATHER
 #define DISP_DEVICE        DISP_NONE
 
 // -- Distance Sensor related settings
 
-#define DIST_SENSOR        DIST_VL53L0X
+#define DIST_SENSOR        DIST_NONE
 #define DIST_SENSOR2       DIST_NONE // Device to use for second sensor on second I2C hardware bus (ESP32 only), see Constants.h
 
 #define DISTANCEOFFSET 0         // Write distance to tire in mm here to get logged distance data value centered around zero
@@ -157,4 +157,10 @@
 #endif
 
 #define EFFECTIVE_ROWS ( FIS_Y - IGNORE_TOP_ROWS - IGNORE_BOTTOM_ROWS )
+
+// Calibration defines
+#define ENABLE_CALIBRATION 1
+#define CALIBRATION_SSID "unfair_calibration"
+#define CALIBRATION_PASSWORD "unfair1234"
+
 #endif /* CONFIGURATION_H */

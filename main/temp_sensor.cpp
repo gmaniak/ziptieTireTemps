@@ -25,7 +25,7 @@ boolean TempSensor::initialise(int refrate, TwoWire *I2Cpipe) {
 };
 
 void TempSensor::measure() {
-	
+
   int16_t column_content[EFFECTIVE_ROWS];
   float avgMins = 0.0;
   float avgMaxs = 0.0;
@@ -38,7 +38,7 @@ void TempSensor::measure() {
   FISDevice.updateThermistorTemperature();
   FISDevice.updatePixelMatrix();
 #endif
-  
+
   for(uint8_t x=0; x<FIS_X; x++){
     for (uint8_t y=0; y<EFFECTIVE_ROWS; y++) { // Read the columns first
       column_content[y] = getPixelTemperature(x, y);
@@ -84,11 +84,11 @@ void TempSensor::measure() {
   runningAvgZoomedFramesRate += ((validAutozoomFrame ? 1 : 0) - runningAvgZoomedFramesRate) / totalFrameCount;
   movingAvgFrameTmp = (0.2 * avgsThisFrame.avgFrameTemp) + (0.8 * movingAvgFrameTmp); // exponential moving average
   movingAvgStdDevFrameTmp = (0.2 * (avgsThisFrame.stdDevFrameTemp < MIN_TMP_STDDEV ? MIN_TMP_STDDEV : avgsThisFrame.stdDevFrameTemp)) + (0.8 * movingAvgStdDevFrameTmp); // exponential moving average retaining a minimum standard deviation of 20 degrees Celsius
-  if (totalOutliersThisFrame == 0) { // only if we have an outlier-free frame; exponential moving average 
+  if (totalOutliersThisFrame == 0) { // only if we have an outlier-free frame; exponential moving average
     movingAvgRowDeltaTmp = (0.2 * (avgsThisFrame.avgMaxFrameTemp - avgsThisFrame.avgMinFrameTemp)) + (0.8 * movingAvgRowDeltaTmp); // exponential moving average
     if (movingAvgRowDeltaTmp > maxRowDeltaTmp) maxRowDeltaTmp = movingAvgRowDeltaTmp; // if we have a new contender for highest (filtered) delta temperature
   }
-  
+
   interpolate((int)outerTireEdgePositionSmoothed, (int)innerTireEdgePositionSmoothed, measurement_16);
 }
 
@@ -98,7 +98,7 @@ int16_t TempSensor::getPixelTemperature(uint8_t x, uint8_t y) {
 #elif FIS_SENSOR == FIS_MLX90640
   return (int16_t)(FISDevice.getTemperature(y*FIS_X+IGNORE_TOP_ROWS*FIS_X+x) + TEMPOFFSET) * 10 * TEMPSCALING; // MLX90640 iterates in rows
 #elif FIS_SENSOR == FIS_AMG8833
-  return (int16_t)(FISDevice.pixelMatrix[x][y+IGNORE_TOP_ROWS] + TEMPOFFSET) * 10 * TEMPSCALING; 
+  return (int16_t)(FISDevice.pixelMatrix[x][y+IGNORE_TOP_ROWS] + TEMPOFFSET) * 10 * TEMPSCALING;
 #elif FIS_SENSOR == FIS_MLX90614
   double temp = FISDevice.readObjectTempC();
   if (temp == NAN) {
@@ -125,7 +125,7 @@ int16_t TempSensor::calculateColumnTemperature(int16_t column_content[], uint8_t
 void TempSensor::interpolate(uint8_t startColumn, uint8_t endColumn, int16_t result[]) {
   float stepSize = (endColumn-startColumn)/16.0;
   int16_t x[FIS_X];
-  
+
   for (uint8_t i=0; i<FIS_X; i++) x[i]=i; // Initialize the X axis of an array {0, 1, 2 ... 30, 31}
   Spline linearSpline(x, measurement, FIS_X, 1);
   for (uint8_t i=0; i<16; i++) result[i] = linearSpline.value(startColumn+i*stepSize);
@@ -154,7 +154,7 @@ boolean TempSensor::checkAutozoomValidityAndSetAvgTemps() {
   float avgTireTempThisFrame = 0.0;
   float avgInnerAmbientThisFrame = 0.0;
   float avgOuterAmbientThisFrame = 0.0;
-  
+
   avgsThisFrame.avgFrameTemp = getAverage(measurement, FIS_X);
   avgsThisFrame.stdDevFrameTemp = getStdDev(measurement, FIS_X);
 
@@ -162,7 +162,7 @@ boolean TempSensor::checkAutozoomValidityAndSetAvgTemps() {
   if (measurement_slope[outerTireEdgePositionThisFrameViaSlopeMax-1] < TMP_TRIGGER_DELTA_AMBIENT_TIRE) return false;
   if (innerTireEdgePositionThisFrameViaSlopeMin < outerTireEdgePositionThisFrameViaSlopeMax) return false; // Inner or outer edge of tire out of camera view
   if ((innerTireEdgePositionThisFrameViaSlopeMin-outerTireEdgePositionThisFrameViaSlopeMax+1) < AUTOZOOM_MINIMUM_TIRE_WIDTH) return false; // Too thin tire
-  
+
   for (uint8_t i=0; i<FIS_X; i++) {
     if (i < outerTireEdgePositionThisFrameViaSlopeMax) {
       avgOuterAmbientThisFrame += measurement[i];
@@ -181,7 +181,7 @@ boolean TempSensor::checkAutozoomValidityAndSetAvgTemps() {
   if (avgTireTempThisFrame - avgOuterAmbientThisFrame < TMP_AVG_DELTA_AMBIENT_TIRE) return false; // Tire is not significantly hotter than ambient
 
   avgsThisFrame.avgTireTemp = avgTireTempThisFrame;
-  
+
   float avgOuterTireTempThisFrame = 0.0;
   float avgMiddleTireTempThisFrame = 0.0;
   float avgInnerTireTempThisFrame = 0.0;
@@ -214,9 +214,9 @@ uint16_t TempSensor::removeOutliersChauvenet(int16_t *arr, int size) {
 
   for (uint8_t i=0; i < size; i++) {
     if (abs(arr[i]-mean) < abs(valueClosestToMean-mean)) valueClosestToMean = arr[i];
-    
+
     float prob = cumulativeProbability((float)arr[i], mean, stdDev);
-    
+
     if ( prob < significanceLevel || prob > (1-significanceLevel) || arr[i] == ABS_ZERO || arr[i] == 0 || arr[i] == ((-1 + TEMPOFFSET) * 10 * TEMPSCALING) ) {
       Serial.printf("OUTLIER DETECTED IN FRAME %.0f: Column temps: ", totalFrameCount);
       for (uint8_t u=0; u < size; u++) {
@@ -320,4 +320,15 @@ float TempSensor::cumulativeProbability(float val, float avg, float stdDev) {
   }
   float prob = 0.5 * (1 + erf(thisDev / (stdDev * M_SQRT2)));
   return prob;
+}
+
+void TempSensor::update_raw_temps(void) {
+  for (uint16_t i = 0; i < 768; i++) {
+    raw_temps[i] = (FISDevice.getTemperature(i) + TEMPOFFSET) * 10;
+  }
+}
+
+float* TempSensor::get_raw_temp(void) {
+  update_raw_temps();
+  return raw_temps;
 }

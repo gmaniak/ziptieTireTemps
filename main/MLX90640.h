@@ -8,7 +8,7 @@
 
 class MLX90640 {
 private:
-  byte refreshRate;        
+  byte refreshRate;
   float temperatures[768]; //Contains the calculated temperatures of each pixel in the array
   float Tambient;          //Tracks the changing ambient temperature of the sensor
   float Vdd;               //Tracks ... well, Vdd.

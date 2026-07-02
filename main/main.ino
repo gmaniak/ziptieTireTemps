@@ -7,7 +7,11 @@
 #include "display.h"
 #include "ble.h"
 #include "algo.h"
-  
+
+#if ENABLE_CALIBRATION == 1
+#include "web/calibration.h"
+#endif
+
 TempSensor tempSensor;
 DistSensor distSensor;
 uint8_t mirrorTire = 0;
@@ -122,7 +126,7 @@ void setup(){
 #if BOARD == BOARD_ESP32_LOLIND32
   // I2C channel 2
   #if FIS_SENSOR2_PRESENT == 1
-  
+
     // TIRE 2 MIRRORED?
     if ((MIRRORTIRE2 == 1 || digitalRead(GPIOMIRR2) == 0)) {
       mirrorTire2 = 1;
@@ -130,7 +134,7 @@ void setup(){
     }
 
     Wire1.begin(GPIOSDA2,GPIOSCL2); // initialize I2C w/ I2C pins from config
-  
+
     #if DIST_SENSOR2 != DIST_NONE
       debug("Starting distance sensor 2 for %s...\n", wheelPos2);
       if (distSensor2.initialise(&Wire1, wheelPos2)) {
@@ -140,7 +144,7 @@ void setup(){
         debug("ERROR: Distance sensor 2 for %s not present.\n", wheelPos2);
       }
     #endif
-  
+
     debug("Starting temperature sensor 2 for %s...\n", wheelPos2);
     if (!tempSensor2.initialise(FIS_REFRESHRATE, &Wire1)) {
       // perform automatic system reboot to retry temp sensor initialization
@@ -166,6 +170,11 @@ void setup(){
   debug("Starting BLE device: %s\n", bleName);
   bleDevice.setupDevice(bleName);
 
+#if ENABLE_CALIBRATION == 1
+  // Calibration init
+  init_calibration();
+#endif
+
 // Set up periodic functions
 #ifdef _DEBUG
   tasker.setInterval(printStatus, SERIAL_UPDATERATE*1000); // Print status every second
@@ -179,7 +188,7 @@ void setup(){
   // 2do: make DUMMYDATA compatible with 2x I2C
   dummyloop();
 #endif
-}                                                           
+}
 
 void loop() {
 // I2C channel 1
@@ -199,11 +208,16 @@ void loop() {
   if (bleDevice.isConnected()) {
     bleDevice.transmit(tempSensor.measurement_16, mirrorTire, distSensor.distance, vBattery, lipoPercentage);
   }
-  
+
   #if DISP_DEVICE == DISP_NONE // Only use the LEDs w/o display
     blinkOnTempChange(tempSensor.measurement_16[8]/20);    // Use one single temp in the middle of the array
     blinkOnDistChange(distSensor.distance/20);    // value/nn -> Ignore smaller changes to prevent noise triggering blinks
   #endif
+
+#if ENABLE_CALIBRATION == 1
+  // Update web server
+  update_webpage(tempSensor.get_raw_temp(), 768);
+#endif
 
 // 2do: integrate tempSensor2 & distSensor2 into BLE transmission
 // 2do: integrate Wheelpost into BLE transmission
@@ -264,7 +278,7 @@ void updateWheelPos(void) {
 #else
   uint8_t wheelPosCode = digitalRead(GPIOLEFT) + (digitalRead(GPIOFRONT) << 1) + (digitalRead(GPIOCAR) << 2);
   if (wheelPosCode >= 7) wheelPosCode = DEVICENAMECODE; // set from configuration
-  
+
   switch (wheelPosCode) {
     case 0: sprintf(wheelPos, "FL"); break;
     case 1: sprintf(wheelPos, "FR"); break;
@@ -329,7 +343,7 @@ void blinkOnDistChange(uint16_t distnew) {
       return;
     }
 */
-    
+
     if (distold != distnew) {
       digitalWrite(GPIOLEDDIST, HIGH);
       delay(3);

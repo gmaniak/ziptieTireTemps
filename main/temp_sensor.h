@@ -23,7 +23,7 @@ typedef struct {
   float  avgMaxFrameTemp = 0; // after normalizing to one row; full width = avg(FIS_X)
 
   float  avgTireTemp = 0; // 0 if no valid autozoom frame
-  float  avgOuterTireTemp = 0; // 1/3 of outermost tire pixels; 0 if no valid autozoom frame 
+  float  avgOuterTireTemp = 0; // 1/3 of outermost tire pixels; 0 if no valid autozoom frame
   float  avgMiddleTireTemp = 0; // 1/3 of middle tire pixels; 0 if no valid autozoom frame
   float  avgInnerTireTemp = 0; // 1/3 of innermost tire pixels; 0 if no valid autozoom frame
   float  avgOuterAmbientTemp = 0; // 0 if no valid autozoom frame
@@ -42,7 +42,7 @@ private:
 #elif FIS_SENSOR == FIS_MLX90614
   Adafruit_MLX90614 FISDevice;
 #endif
-  
+
   TwoWire *thisWire;
 
   int16_t getPixelTemperature(uint8_t x, uint8_t y);
@@ -58,7 +58,7 @@ private:
   float getStdDev(int16_t arr[], int size);
   float cumulativeProbability(float val, float avg, float stdDev);
   uint16_t removeOutliersChauvenet(int16_t *arr, int size);
-  
+
 public:
   int16_t measurement[FIS_X];
   int16_t measurement_slope[FIS_X-1];
@@ -68,6 +68,8 @@ public:
   uint8_t innerTireEdgePositionThisFrameViaSlopeMin; // i.e. the index of the last pixel _on_ the tire as detected for this measurement; corresponds to Min value in the Slope
   float outerTireEdgePositionSmoothed; // outer = left = array index 0
   float innerTireEdgePositionSmoothed; // inner = right = array index FIS_X
+
+  float raw_temps[768];
 
   avgTemps_t avgsThisFrame;
   uint16_t totalOutliersThisFrame = 0;
@@ -80,7 +82,9 @@ public:
   float movingAvgStdDevFrameTmp = MIN_TMP_STDDEV;
   float movingAvgRowDeltaTmp = 0.0; // delta between all lowest row values vs. all highest row values of the frames
   float maxRowDeltaTmp = 0.0; // maximum of the moving average to detect shaded rows through increasing deltas with increasingly warm tire temps vs. constantly cold bodywork
-  
+
 	boolean initialise(int refrate, TwoWire *I2Cpipe = &Wire);
 	void measure();
+  void update_raw_temps(void);
+  float *get_raw_temp(void);
 };
